@@ -1,0 +1,638 @@
+{
+ "14296": {
+  "temp": [
+   3.2,
+   0
+  ],
+  "snow": [
+   0,
+   0
+  ],
+  "snow1h": [
+   0,
+   0
+  ],
+  "snow6h": [
+   0,
+   0
+  ],
+  "snow12h": [
+   0,
+   0
+  ],
+  "snow24h": [
+   0,
+   0
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.0,
+   0
+  ],
+  "precipitation3h": [
+   0.0,
+   0
+  ],
+  "precipitation24h": [
+   4.0,
+   0
+  ],
+  "windDirection": [
+   14,
+   0
+  ],
+  "wind": [
+   4.5,
+   0
+  ]
+ },
+ "11016": {
+  "pressure": [
+   1010.7,
+   0
+  ],
+  "normalPressure": [
+   1012.1,
+   0
+  ],
+  "temp": [
+   1.4,
+   0
+  ],
+  "humidity": [
+   75,
+   0
+  ],
+  "visibility": [
+   20000.0,
+   0
+  ],
+  "snow": [
+   0,
+   0
+  ],
+  "weather": [
+   10,
+   0
+  ],
+  "snow1h": [
+   0,
+   0
+  ],
+  "snow6h": [
+   0,
+   0
+  ],
+  "snow12h": [
+   0,
+   0
+  ],
+  "snow24h": [
+   0,
+   0
+  ],
+  "sun10m": [
+   0,
+   0
+  ],
+  "sun1h": [
+   0.0,
+   0
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.0,
+   0
+  ],
+  "precipitation3h": [
+   1.0,
+   0
+  ],
+  "precipitation24h": [
+   1.0,
+   0
+  ],
+  "windDirection": [
+   14,
+   0
+  ],
+  "wind": [
+   4.7,
+   0
+  ]
+ },
+ "15041": {
+  "temp": [
+   -1.1,
+   0
+  ],
+  "humidity": [
+   96,
+   0
+  ],
+  "snow": [
+   39,
+   0
+  ],
+  "snow1h": [
+   1,
+   0
+  ],
+  "snow6h": [
+   5,
+   0
+  ],
+  "snow12h": [
+   6,
+   0
+  ],
+  "snow24h": [
+   6,
+   0
+  ],
+  "sun10m": [
+   0,
+   0
+  ],
+  "sun1h": [
+   0.0,
+   0
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.5,
+   0
+  ],
+  "precipitation3h": [
+   1.5,
+   0
+  ],
+  "precipitation24h": [
+   23.5,
+   0
+  ],
+  "windDirection": [
+   6,
+   0
+  ],
+  "wind": [
+   1.5,
+   0
+  ]
+ },
+ "63071": {
+  "temp": [
+   11.5,
+   0
+  ],
+  "humidity": [
+   93,
+   0
+  ],
+  "snow": [
+   0,
+   0
+  ],
+  "snow1h": [
+   0,
+   0
+  ],
+  "snow6h": [
+   0,
+   0
+  ],
+  "snow12h": [
+   0,
+   0
+  ],
+  "snow24h": [
+   0,
+   0
+  ],
+  "sun10m": [
+   0,
+   0
+  ],
+  "sun1h": [
+   0.0,
+   0
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.0,
+   0
+  ],
+  "precipitation3h": [
+   0.0,
+   0
+  ],
+  "precipitation24h": [
+   0.0,
+   0
+  ],
+  "windDirection": [
+   11,
+   0
+  ],
+  "wind": [
+   0.8,
+   0
+  ]
+ },
+ "11001": {
+  "temp": [
+   1.5,
+   0
+  ],
+  "humidity": [
+   83,
+   0
+  ],
+  "snow1h": [
+   0,
+   null
+  ],
+  "snow6h": [
+   0,
+   null
+  ],
+  "snow12h": [
+   0,
+   null
+  ],
+  "snow24h": [
+   0,
+   null
+  ],
+  "sun10m": [
+   0,
+   0
+  ],
+  "sun1h": [
+   0.0,
+   0
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.0,
+   0
+  ],
+  "precipitation3h": [
+   1.5,
+   0
+  ],
+  "precipitation24h": [
+   1.5,
+   0
+  ],
+  "windDirection": [
+   14,
+   0
+  ],
+  "wind": [
+   14.8,
+   0
+  ]
+ },
+ "44132": {
+  "pressure": [
+   1020.3,
+   0
+  ],
+  "normalPressure": [
+   1023.2,
+   0
+  ],
+  "temp": [
+   13.9,
+   0
+  ],
+  "humidity": [
+   76,
+   0
+  ],
+  "snow": [
+   null,
+   5
+  ],
+  "snow1h": [
+   0,
+   6
+  ],
+  "snow6h": [
+   0,
+   6
+  ],
+  "snow12h": [
+   0,
+   6
+  ],
+  "snow24h": [
+   0,
+   6
+  ],
+  "sun10m": [
+   0,
+   0
+  ],
+  "sun1h": [
+   0.0,
+   0
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.0,
+   0
+  ],
+  "precipitation3h": [
+   0.0,
+   0
+  ],
+  "precipitation24h": [
+   0.0,
+   0
+  ],
+  "windDirection": [
+   16,
+   0
+  ],
+  "wind": [
+   1.3,
+   0
+  ]
+ },
+ "50066": {
+  "pressure": [
+   645.5,
+   0
+  ],
+  "temp": [
+   -6.9,
+   0
+  ],
+  "humidity": [
+   35,
+   0
+  ],
+  "snow1h": [
+   0,
+   null
+  ],
+  "snow6h": [
+   0,
+   null
+  ],
+  "snow12h": [
+   0,
+   null
+  ],
+  "snow24h": [
+   0,
+   null
+  ],
+  "sun10m": [
+   null,
+   5
+  ],
+  "sun1h": [
+   null,
+   5
+  ]
+ },
+ "81428": {
+  "pressure": [
+   1026.3,
+   0
+  ],
+  "normalPressure": [
+   1028.6,
+   0
+  ],
+  "temp": [
+   17.4,
+   0
+  ],
+  "humidity": [
+   86,
+   0
+  ],
+  "visibility": [
+   14360.0,
+   0
+  ],
+  "snow": [
+   null,
+   5
+  ],
+  "weather": [
+   0,
+   1
+  ],
+  "snow1h": [
+   0,
+   6
+  ],
+  "snow6h": [
+   0,
+   6
+  ],
+  "snow12h": [
+   0,
+   4
+  ],
+  "snow24h": [
+   0,
+   4
+  ],
+  "sun10m": [
+   null,
+   5
+  ],
+  "sun1h": [
+   null,
+   5
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.0,
+   0
+  ],
+  "precipitation3h": [
+   0.0,
+   4
+  ],
+  "precipitation24h": [
+   0.0,
+   4
+  ],
+  "windDirection": [
+   15,
+   0
+  ],
+  "wind": [
+   0.6,
+   0
+  ]
+ },
+ "40336": {
+  "pressure": [
+   1019.9,
+   0
+  ],
+  "normalPressure": [
+   1023.2,
+   0
+  ],
+  "temp": [
+   9.7,
+   0
+  ],
+  "humidity": [
+   84,
+   0
+  ],
+  "visibility": [
+   20000.0,
+   0
+  ],
+  "snow": [
+   null,
+   5
+  ],
+  "weather": [
+   0,
+   0
+  ],
+  "snow1h": [
+   0,
+   6
+  ],
+  "snow6h": [
+   0,
+   6
+  ],
+  "snow12h": [
+   0,
+   6
+  ],
+  "snow24h": [
+   0,
+   6
+  ],
+  "sun10m": [
+   0,
+   0
+  ],
+  "sun1h": [
+   0.0,
+   0
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.0,
+   0
+  ],
+  "precipitation3h": [
+   0.0,
+   0
+  ],
+  "precipitation24h": [
+   0.0,
+   0
+  ],
+  "windDirection": [
+   15,
+   0
+  ],
+  "wind": [
+   0.3,
+   0
+  ]
+ },
+ "20356": {
+  "temp": [
+   1.2,
+   0
+  ],
+  "humidity": [
+   82,
+   0
+  ],
+  "snow": [
+   0,
+   6
+  ],
+  "snow1h": [
+   0,
+   6
+  ],
+  "snow6h": [
+   0,
+   6
+  ],
+  "snow12h": [
+   0,
+   6
+  ],
+  "snow24h": [
+   0,
+   6
+  ],
+  "sun10m": [
+   0,
+   0
+  ],
+  "sun1h": [
+   0.0,
+   0
+  ],
+  "precipitation10m": [
+   0.0,
+   0
+  ],
+  "precipitation1h": [
+   0.5,
+   0
+  ],
+  "precipitation3h": [
+   2.0,
+   0
+  ],
+  "precipitation24h": [
+   11.0,
+   0
+  ],
+  "windDirection": [
+   13,
+   0
+  ],
+  "wind": [
+   3.1,
+   0
+  ]
+ }
+}

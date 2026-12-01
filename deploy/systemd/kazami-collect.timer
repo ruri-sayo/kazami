@@ -1,0 +1,11 @@
+[Unit]
+Description=Kazami: hourly AMeDAS collection at HH:10
+
+[Timer]
+OnCalendar=*-*-* *:10:00
+# 停止・再起動で取り逃した回は起動後に1回実行する（欠けた時刻は補完処理が拾う）
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

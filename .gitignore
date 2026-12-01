@@ -1,0 +1,37 @@
+# 秘密情報・実運用設定（テンプレートは .env.example）
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+
+# 実データ（DB・原データ・バックアップ）は公開リポジトリに入れない
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.gz
+*.db
+*.db-*
+*.lock.tmp
+*.collect.lock
+data/
+raw/
+backups/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Node（Phase 3以降）
+node_modules/
+frontend/dist/
+
+# OS / エディタ
+.DS_Store
+.vscode/
+.idea/

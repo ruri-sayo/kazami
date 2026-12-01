@@ -1,0 +1,10 @@
+[Unit]
+Description=Kazami: daily SQLite backup
+Documentation=https://github.com/ruri-sayo/kazami
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/kazami/kazami.env
+ExecStart=%h/apps/kazami/backend/.venv/bin/kazami backup
+Nice=10
+IOSchedulingClass=idle

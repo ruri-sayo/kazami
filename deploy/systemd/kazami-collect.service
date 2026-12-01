@@ -1,0 +1,11 @@
+[Unit]
+Description=Kazami: collect hourly AMeDAS observations (JMA)
+Documentation=https://github.com/ruri-sayo/kazami
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/kazami/kazami.env
+ExecStart=%h/apps/kazami/backend/.venv/bin/kazami collect
+# 公開待ち（最大 :50 まで）と補完を含めても次の起動（:10）より前に終わらせる
+TimeoutStartSec=55min
+Nice=5

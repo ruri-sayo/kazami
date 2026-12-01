@@ -1,0 +1,185 @@
+"""コマンドライン入口: `kazami <サブコマンド>`。"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+import uuid
+from pathlib import Path
+
+from . import __version__
+from .backup import BackupError, create_backup, list_backups, restore_backup
+from .collector import CollectorBusy, collect, collector_lock, refresh_stations
+from .config import Settings
+from .db import connect
+from .jma.client import JmaClient
+from .legacy import import_legacy_db
+from .status import collect_status
+from .timeutil import now_jst
+
+log = logging.getLogger("kazami")
+
+
+def _client(settings: Settings) -> JmaClient:
+    return JmaClient(
+        settings.base_url,
+        user_agent=settings.user_agent,
+        timeout=settings.http_timeout,
+        retries=settings.http_retries,
+    )
+
+
+def cmd_init_db(settings: Settings, args) -> int:
+    conn = connect(settings.db_path)
+    conn.close()
+    settings.db_path.chmod(0o600)
+    print(f"DBを初期化しました: {settings.db_path}")
+    return 0
+
+
+def cmd_refresh_stations(settings: Settings, args) -> int:
+    with collector_lock(settings.db_path), _client(settings) as client:
+        conn = connect(settings.db_path)
+        ok = refresh_stations(conn, client, settings, uuid.uuid4().hex[:12], now_jst)
+        conn.close()
+    return 0 if ok else 1
+
+
+def cmd_collect(settings: Settings, args) -> int:
+    with collector_lock(settings.db_path), _client(settings) as client:
+        conn = connect(settings.db_path)
+        result = collect(
+            conn, client, settings, wait=not args.no_wait, backfill_hours=args.backfill_hours, max_hours=args.max_hours
+        )
+        conn.close()
+    counts: dict[str, int] = {}
+    for hour in result.hours:
+        counts[hour.status] = counts.get(hour.status, 0) + 1
+    print(
+        f"run={result.run_id} target={result.target_hour} latest={result.latest_time} "
+        f"target_ok={result.target_ok} results={counts}"
+    )
+    return 0 if result.target_ok else 1
+
+
+def cmd_import_legacy(settings: Settings, args) -> int:
+    if not args.hokkaido and not args.uwano:
+        print("--hokkaido か --uwano を指定してください", file=sys.stderr)
+        return 2
+    with collector_lock(settings.db_path):
+        conn = connect(settings.db_path)
+        for kind, path in (("hokkaido", args.hokkaido), ("uwano", args.uwano)):
+            if path:
+                stats = import_legacy_db(conn, Path(path).expanduser(), kind)
+                print(json.dumps(stats.__dict__, ensure_ascii=False))
+        conn.close()
+    return 0
+
+
+def cmd_backup(settings: Settings, args) -> int:
+    path = create_backup(settings.db_path, settings.backup_dir, keep=settings.backup_keep)
+    print(f"バックアップを作成しました: {path}")
+    return 0
+
+
+def cmd_list_backups(settings: Settings, args) -> int:
+    for path in list_backups(settings.backup_dir):
+        print(f"{path}\t{path.stat().st_size}")
+    return 0
+
+
+def cmd_restore(settings: Settings, args) -> int:
+    target = Path(args.target).expanduser() if args.target else settings.db_path
+    with collector_lock(target):
+        moved = restore_backup(Path(args.backup).expanduser(), target, force=args.force)
+    print(f"復元しました: {target}")
+    if moved:
+        print(f"復元前のDBは残してあります: {moved}")
+    return 0
+
+
+def cmd_status(settings: Settings, args) -> int:
+    conn = connect(settings.db_path)
+    status = collect_status(conn, settings.db_path, window_hours=args.hours)
+    conn.close()
+    if args.json:
+        print(json.dumps(status, ensure_ascii=False, indent=2))
+        return 0
+    obs = status["observations"]
+    rate = status["success_rate_window"]
+    print(f"DB: {status['db_path']} ({status['db_size_bytes'] / 1e6:.1f} MB, schema v{status['schema_version']})")
+    print(f"観測所: {status['stations']['active']} 稼働 / {status['stations']['total']} 登録")
+    print(f"観測値: {obs['count']} 行（{obs['first']} 〜 {obs['last']}） 由来別 {obs['by_source']}")
+    print(f"最終取得成功: {status['last_successful_fetch_at']}")
+    print(f"直近{rate['hours']}時間の取得成功: {rate['successful_hours']}/{rate['hours']} 時刻")
+    snap = status["latest_snapshot"]
+    if snap:
+        print(f"最新観測時刻: {snap['observed_at']}（{snap['stations_reported']} 地点）")
+        for col, e in snap["elements"].items():
+            if e["observing_stations"]:
+                print(f"  {col:<20} 観測 {e['observing_stations']:>5} 地点 / 値なし {e['missing']:>4}")
+    if status["recent_errors"]:
+        print("直近のエラー:")
+        for e in status["recent_errors"]:
+            print(f"  {e['finished_at']} {e['kind']} {e['target_time']} {e['status']} {e['message']}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="kazami", description="かざみ: アメダス観測データの収集・蓄積")
+    parser.add_argument("--version", action="version", version=f"kazami {__version__}")
+    parser.add_argument("-v", "--verbose", action="store_true", help="DEBUGログを出す")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("init-db", help="DBを作成・マイグレーションする").set_defaults(func=cmd_init_db)
+    sub.add_parser("refresh-stations", help="観測所一覧を取得し直す").set_defaults(func=cmd_refresh_stations)
+
+    p = sub.add_parser("collect", help="毎時の全国データを取得する（タイマーから実行）")
+    p.add_argument("--no-wait", action="store_true", help="今回の正時の公開を待たない")
+    p.add_argument("--backfill-hours", type=int, default=None, help="補完する期間（時間）")
+    p.add_argument("--max-hours", type=int, default=None, help="1回で取得する時刻数の上限")
+    p.set_defaults(func=cmd_collect)
+
+    p = sub.add_parser("import-legacy", help="旧通知スクリプトのDBを取り込む")
+    p.add_argument("--hokkaido", help="北海道方面スクリプトのDB（Hokkaido_snow.db）")
+    p.add_argument("--uwano", help="兎和野高原スクリプトのDB（weather_history.db）")
+    p.set_defaults(func=cmd_import_legacy)
+
+    sub.add_parser("backup", help="DBのバックアップを作成する").set_defaults(func=cmd_backup)
+    sub.add_parser("list-backups", help="バックアップの一覧").set_defaults(func=cmd_list_backups)
+
+    p = sub.add_parser("restore", help="バックアップから復元する（収集タイマー停止後に実行）")
+    p.add_argument("backup", help="kazami-*.sqlite3.gz")
+    p.add_argument("--target", help="復元先（既定は KAZAMI_DB_PATH）")
+    p.add_argument("--force", action="store_true", help="既存DBを退避して置き換える")
+    p.set_defaults(func=cmd_restore)
+
+    p = sub.add_parser("status", help="取得状況を表示する")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--hours", type=int, default=24, help="成功率を数える期間")
+    p.set_defaults(func=cmd_status)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(levelname)s %(name)s: %(message)s",
+    )
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    settings = Settings.from_env()
+    try:
+        return args.func(settings, args)
+    except CollectorBusy as exc:
+        log.error("%s", exc)
+        return 75  # EX_TEMPFAIL
+    except (BackupError, FileNotFoundError, RuntimeError) as exc:
+        log.error("%s", exc)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

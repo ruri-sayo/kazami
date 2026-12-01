@@ -1,0 +1,27 @@
+[project]
+name = "kazami"
+version = "0.1.0"
+description = "かざみ（Kazami）: 全国アメダス観測データの収集・蓄積・可視化"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27,<1",
+]
+
+[project.scripts]
+kazami = "kazami.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kazami"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
