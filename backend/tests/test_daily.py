@@ -32,6 +32,14 @@ def test_parse_point_daily_converts_utc_clock():
     assert parse_point_daily(payload, "15041", "2026-12-01", "20261203000000") is None
 
 
+def test_end_of_day_is_written_as_24():
+    rec = point_record()
+    rec["minTempTime"] = {"hour": 15, "minute": 0}  # UTC 15:00 = JST 24:00
+    rec["maxTempTime"] = {"hour": 15, "minute": 10}  # JST 00:10（日の始まり）
+    d = parse_point_daily({"k": rec}, "15041", "2026-12-01", "k")
+    assert d.min_temp_time == "24:00" and d.max_temp_time == "00:10"
+
+
 def test_parse_point_daily_keeps_missing_as_none():
     rec = point_record()
     rec["gust"] = [None, 5]

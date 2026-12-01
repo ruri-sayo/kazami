@@ -226,7 +226,10 @@ def _utc_clock_to_jst(raw: Any) -> str | None:
     hour, minute = raw.get("hour"), raw.get("minute")
     if not isinstance(hour, int) or not isinstance(minute, int) or not (0 <= hour < 24 and 0 <= minute < 60):
         return None
-    return f"{(hour + 9) % 24:02d}:{minute:02d}"
+    jst = (hour + 9) % 24
+    if jst == 0 and minute == 0:
+        return "24:00"  # 日界は1時〜24時。日の終わりちょうどは気象庁の表記に合わせて 24:00
+    return f"{jst:02d}:{minute:02d}"
 
 
 def parse_point_daily(payload: Any, station_id: str, obs_date: str, key: str) -> DailyExtremes | None:
