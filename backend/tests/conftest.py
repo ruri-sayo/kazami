@@ -46,6 +46,7 @@ class FakeJma:
     def __init__(self, latest: str):
         self.latest = [latest]  # 呼ぶたびに先頭から消費し、最後の値を返し続ける
         self.maps: dict[str, object] = {}
+        self.points: dict[str, object] = {}  # {"{station_id}/{YYYYMMDD_HH}": payload}
         self.table = load_fixture("amedastable.json")
         self.requests: list[str] = []
         self.fail_paths: dict[str, list[int]] = {}
@@ -67,6 +68,11 @@ class FakeJma:
                 if isinstance(payload, (bytes, str)):
                     return httpx.Response(200, content=payload)
                 return httpx.Response(200, json=payload)
+            return httpx.Response(404)
+        if "/data/point/" in path:
+            key = path.split("/data/point/", 1)[1].removesuffix(".json")
+            if key in self.points:
+                return httpx.Response(200, json=self.points[key])
             return httpx.Response(404)
         return httpx.Response(404)
 

@@ -118,3 +118,7 @@ class JmaClient:
 
     def map_at(self, observed_at: datetime) -> FetchResult:
         return self.get(f"data/map/{to_jma_stamp(observed_at)}.json")
+
+    def point_block(self, station_id: str, block_start: datetime) -> FetchResult:
+        """地点別の3時間ブロック（block_start は 0,3,…,21 時）。"""
+        return self.get(f"data/point/{station_id}/{block_start:%Y%m%d}_{block_start.hour:02d}.json")

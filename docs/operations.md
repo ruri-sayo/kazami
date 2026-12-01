@@ -1,6 +1,6 @@
 # 導入・運用・復旧手順
 
-すべてユーザー権限で行う（sudo 不要）。前提: Ubuntu、Python 3.12 以上（`python3-venv`）、ユーザーの linger が有効。
+すべてユーザー権限で行う（sudo 不要）。前提: Ubuntu、Python 3.12 以上（`python3-venv`）、Node.js 20.19 以上（画面のビルド用）、ユーザーの linger が有効。
 
 ## 導入
 
@@ -29,9 +29,35 @@ $K status
 タイマーの有効化:
 
 ```bash
-systemctl --user enable --now kazami-collect.timer kazami-backup.timer
+systemctl --user enable --now kazami-collect.timer kazami-daily.timer kazami-backup.timer kazami-web.service
 systemctl --user list-timers 'kazami-*'
 ```
+
+`deploy/install.sh --enable` でも同じことを行う。
+
+| unit | 時刻 | 内容 |
+|---|---|---|
+| `kazami-collect.timer` | 毎時 :10 | 全国の毎正時の値（終了後に `kazami-notify.service`） |
+| `kazami-daily.timer` | 毎日 00:40 | 前日の日別値（日最大瞬間風速・日最高/最低気温）。約920地点で約16分 |
+| `kazami-backup.timer` | 毎日 03:40 | DB のバックアップ |
+| `kazami-web.service` | 常駐 | Web ダッシュボード（127.0.0.1:8090） |
+
+## Web ダッシュボード
+
+`kazami serve` がループバック（127.0.0.1:8090）で API と画面（`frontend/dist`）を配信する。
+ループバック以外のアドレスでは起動しない。tailnet 内への公開は Tailscale Serve で行う（Funnel は使わない）。
+
+```bash
+tailscale serve status                                  # 既存の設定を確認（上書きしない）
+tailscale serve --bg --https=443 http://127.0.0.1:8090  # tailnet 内にだけ HTTPS で公開
+```
+
+`tailscale serve` に権限が要る環境では `sudo tailscale set --operator=$USER` を一度だけ本人が実行する。
+公開をやめるときは `tailscale serve --https=443 off`。
+
+DB は読み取り専用で開くので、Web から観測データを書き換えることはない。画面の作り直しは
+`cd ~/apps/kazami/frontend && npm ci && npm run build`（install.sh が行う）。
+API の一覧は `/api/docs`。死活監視には `/api/health`（最新観測が3時間以内なら 200、それ以外は 503）。
 
 ## Discord 定点通知
 
@@ -52,6 +78,8 @@ DBのマイグレーションは install.sh（`kazami init-db`）と各コマン
 ```bash
 kazami status                                   # 最終取得・成功率・項目別の値なし件数・直近のエラー
 journalctl --user -u kazami-collect --since today
+journalctl --user -u kazami-daily --since yesterday
+journalctl --user -u kazami-web -n 50
 systemctl --user status kazami-collect.service  # 対象時刻を取れなかった回は failed になる
 ```
 
@@ -67,11 +95,11 @@ systemctl --user status kazami-collect.service  # 対象時刻を取れなかっ
 ## 復元
 
 ```bash
-systemctl --user stop kazami-collect.timer kazami-backup.timer
+systemctl --user stop kazami-collect.timer kazami-daily.timer kazami-backup.timer kazami-web.service
 kazami list-backups
 kazami restore ~/.local/share/kazami/backups/kazami-YYYYMMDDTHHMMSS.sqlite3.gz --force
 kazami status
-systemctl --user start kazami-collect.timer kazami-backup.timer
+systemctl --user start kazami-collect.timer kazami-daily.timer kazami-backup.timer kazami-web.service
 ```
 
 `--force` を付けると、現在のDBは削除せず `kazami.sqlite3.pre-restore-<日時>`（-wal/-shm も同様）に退避する。
@@ -86,12 +114,15 @@ systemctl --user start kazami-collect.timer kazami-backup.timer
 | 今回の正時が「公開待ちを打ち切り」 | 気象庁側の遅延。次回の実行で補完される |
 | 404 が続く時刻 | 3回で補完をあきらめる（公開範囲外とみなす）。`kazami collect --no-wait --backfill-hours N` で個別に再試行可 |
 | サーバ再起動後 | タイマーは `Persistent=true` のため、止まっていた間の回を起動後に1回実行し、欠けた時刻を補完する |
+| 日別値が欠ける | `kazami-daily` は未取得（success でない）日を直近 `KAZAMI_DAILY_BACKFILL_DAYS`（既定7）日分まで遡って取り直す。個別には `kazami collect-daily --date YYYY-MM-DD` |
+| 画面が開かない | `systemctl --user status kazami-web`（`Restart=always` で自動再起動）。`curl -s 127.0.0.1:8090/api/health`。tailnet から見えないときは `tailscale serve status` |
 | ディスク逼迫 | `KAZAMI_RAW_DIR=off` で原データ保存を止める。バックアップの保持数を減らす |
 
 ## アンインストール
 
 ```bash
-systemctl --user disable --now kazami-collect.timer kazami-backup.timer
+tailscale serve --https=443 off
+systemctl --user disable --now kazami-collect.timer kazami-daily.timer kazami-backup.timer kazami-web.service
 rm ~/.config/systemd/user/kazami-*.{service,timer}
 systemctl --user daemon-reload
 # データ（~/.local/share/kazami）と設定（~/.config/kazami）は必要に応じて手動で削除

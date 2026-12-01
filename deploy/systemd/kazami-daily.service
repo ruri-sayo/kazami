@@ -1,0 +1,11 @@
+[Unit]
+Description=Kazami: daily extremes (max gust, max/min temp) from JMA point files
+Documentation=https://github.com/ruri-sayo/kazami
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/kazami/kazami.env
+ExecStart=%h/apps/kazami/backend/.venv/bin/kazami collect-daily
+# 約920地点 × 間隔1秒 ≒ 16分。数日分の補完でも収まるように
+TimeoutStartSec=3h
+Nice=10

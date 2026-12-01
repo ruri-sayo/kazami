@@ -32,6 +32,7 @@ class Settings:
     wait_until_minute: int = 50
     poll_interval: float = 60.0
     station_refresh_hours: int = 24
+    daily_backfill_days: int = 7
     notify_config_path: Path = DEFAULT_CONFIG_DIR / "notifications.toml"
     notify_send: bool = False
 
@@ -72,6 +73,7 @@ class Settings:
             wait_until_minute=num("KAZAMI_WAIT_UNTIL_MINUTE", cls.wait_until_minute, int),
             poll_interval=num("KAZAMI_POLL_INTERVAL", cls.poll_interval, float),
             station_refresh_hours=num("KAZAMI_STATION_REFRESH_HOURS", cls.station_refresh_hours, int),
+            daily_backfill_days=num("KAZAMI_DAILY_BACKFILL_DAYS", cls.daily_backfill_days, int),
             notify_config_path=Path(
                 get("KAZAMI_NOTIFY_CONFIG") or DEFAULT_CONFIG_DIR / "notifications.toml"
             ).expanduser(),

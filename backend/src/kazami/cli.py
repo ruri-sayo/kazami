@@ -65,6 +65,21 @@ def cmd_collect(settings: Settings, args) -> int:
     return 0 if result.target_ok else 1
 
 
+def cmd_collect_daily(settings: Settings, args) -> int:
+    from datetime import date
+
+    from .daily import collect_daily
+
+    dates = [date.fromisoformat(d) for d in args.date] if args.date else None
+    with collector_lock(settings.db_path.with_name(settings.db_path.name + ".daily")), _client(settings) as client:
+        conn = connect(settings.db_path)
+        results = collect_daily(conn, client, settings, days_back=args.days, dates=dates)
+        conn.close()
+    for r in results:
+        print(f"{r.obs_date}: {r.status} saved={r.saved}/{r.stations} not_found={r.not_found} failed={r.failed}")
+    return 1 if any(r.status == "failed" for r in results) else 0
+
+
 def cmd_import_legacy(settings: Settings, args) -> int:
     if not args.hokkaido and not args.uwano:
         print("--hokkaido か --uwano を指定してください", file=sys.stderr)
@@ -180,6 +195,20 @@ def cmd_notify(settings: Settings, args) -> int:
     return 1 if any(o.status == "failed" for o in outcomes) else 0
 
 
+def cmd_serve(settings: Settings, args) -> int:
+    import uvicorn
+
+    from .api.app import create_app, default_web_dist
+
+    web_dist = Path(args.web_dist).expanduser() if args.web_dist else default_web_dist()
+    if args.host not in ("127.0.0.1", "::1", "localhost") and not args.allow_non_loopback:
+        log.error("ループバック以外での待ち受けは --allow-non-loopback が必要です（公開は Tailscale Serve で行う）")
+        return 2
+    app = create_app(settings, web_dist)
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info", proxy_headers=False, server_header=False)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="kazami", description="かざみ: アメダス観測データの収集・蓄積")
     parser.add_argument("--version", action="version", version=f"kazami {__version__}")
@@ -194,6 +223,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--backfill-hours", type=int, default=None, help="補完する期間（時間）")
     p.add_argument("--max-hours", type=int, default=None, help="1回で取得する時刻数の上限")
     p.set_defaults(func=cmd_collect)
+
+    p = sub.add_parser("collect-daily", help="前日の日最大瞬間風速・日最高/最低気温を取得する（1日1回）")
+    p.add_argument("--date", action="append", help="取得する日（YYYY-MM-DD）。複数指定可")
+    p.add_argument("--days", type=int, default=None, help="さかのぼる日数（既定 KAZAMI_DAILY_BACKFILL_DAYS）")
+    p.set_defaults(func=cmd_collect_daily)
 
     p = sub.add_parser("import-legacy", help="旧通知スクリプトのDBを取り込む")
     p.add_argument("--hokkaido", help="北海道方面スクリプトのDB（Hokkaido_snow.db）")
@@ -218,6 +252,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--at", help="対象時刻（ISO 8601、例 2026-12-01T19:00:00+09:00）。既定は現在の正時")
     p.add_argument("--force", action="store_true", help="送信済みでも送り直す")
     p.set_defaults(func=cmd_notify)
+
+    p = sub.add_parser("serve", help="Web ダッシュボードを起動する（ループバックで待ち受け）")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8090)
+    p.add_argument("--web-dist", help="フロントエンドのビルド結果（既定 KAZAMI_WEB_DIST または ~/apps/kazami/frontend/dist）")
+    p.add_argument("--allow-non-loopback", action="store_true", help=argparse.SUPPRESS)
+    p.set_defaults(func=cmd_serve)
 
     p = sub.add_parser("status", help="取得状況を表示する")
     p.add_argument("--json", action="store_true")

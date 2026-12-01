@@ -1,0 +1,11 @@
+[Unit]
+Description=Kazami: fetch previous day's daily extremes at 00:40
+
+[Timer]
+# 毎時収集（:10）と重ならない時刻。前日分の 24時レコードは 0:10 過ぎに出る
+OnCalendar=*-*-* 00:40:00
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

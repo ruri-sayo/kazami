@@ -1,0 +1,16 @@
+[Unit]
+Description=Kazami: web dashboard (127.0.0.1:8090, published only via Tailscale Serve)
+Documentation=https://github.com/ruri-sayo/kazami
+After=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/kazami/kazami.env
+# ループバックのみで待ち受ける。外部（tailnet）への公開は Tailscale Serve が行う
+ExecStart=%h/apps/kazami/backend/.venv/bin/kazami serve --host 127.0.0.1 --port 8090
+Restart=always
+RestartSec=5
+Nice=2
+
+[Install]
+WantedBy=default.target

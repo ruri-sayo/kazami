@@ -160,6 +160,54 @@ CREATE UNIQUE INDEX ux_notification_logs_sent ON notification_logs(group_id, kin
     WHERE status = 'sent';
 CREATE INDEX idx_notification_logs_created ON notification_logs(created_at);
 """,
+    # v3: Phase 4（気象庁の日別値: 日最大瞬間風速・日最高/最低気温。地点別 point ファイルの翌日0時の値）
+    """
+CREATE TABLE daily_extremes (
+    station_id      TEXT NOT NULL REFERENCES stations(station_id),
+    obs_date        TEXT NOT NULL,
+    max_temp        REAL,
+    max_temp_aq     INTEGER,
+    max_temp_time   TEXT,
+    min_temp        REAL,
+    min_temp_aq     INTEGER,
+    min_temp_time   TEXT,
+    gust            REAL,
+    gust_aq         INTEGER,
+    gust_dir        INTEGER,
+    gust_time       TEXT,
+    source          TEXT NOT NULL,
+    fetched_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL,
+    PRIMARY KEY (station_id, obs_date)
+) WITHOUT ROWID;
+
+CREATE INDEX idx_daily_extremes_date ON daily_extremes(obs_date);
+
+CREATE TABLE ingestion_logs_v3 (
+    id             INTEGER PRIMARY KEY,
+    run_id         TEXT NOT NULL,
+    kind           TEXT NOT NULL CHECK (kind IN ('map', 'stations', 'legacy', 'daily')),
+    target_time    TEXT,
+    status         TEXT NOT NULL CHECK (status IN ('success', 'not_available', 'failed')),
+    started_at     TEXT NOT NULL,
+    finished_at    TEXT NOT NULL,
+    http_status    INTEGER,
+    attempts       INTEGER NOT NULL DEFAULT 0,
+    latest_time    TEXT,
+    station_count  INTEGER,
+    inserted       INTEGER,
+    updated        INTEGER,
+    unchanged      INTEGER,
+    skipped        INTEGER,
+    message        TEXT
+);
+
+INSERT INTO ingestion_logs_v3 SELECT * FROM ingestion_logs;
+DROP TABLE ingestion_logs;
+ALTER TABLE ingestion_logs_v3 RENAME TO ingestion_logs;
+CREATE INDEX idx_ingestion_logs_target ON ingestion_logs(kind, target_time);
+CREATE INDEX idx_ingestion_logs_started ON ingestion_logs(started_at);
+""",
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)

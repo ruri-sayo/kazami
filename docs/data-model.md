@@ -1,4 +1,4 @@
-# データ仕様（スキーマ v2）
+# データ仕様（スキーマ v3）
 
 DB は SQLite（WALモード）。スキーマ版は `PRAGMA user_version` で管理し、
 `backend/src/kazami/db.py` の `MIGRATIONS` に追記していく。時刻はすべて JST の ISO 8601
@@ -72,7 +72,7 @@ DB は SQLite（WALモード）。スキーマ版は `PRAGMA user_version` で�
 | 列 | 内容 |
 |---|---|
 | `run_id` | 1回の `kazami collect` 実行の識別子 |
-| `kind` | `map` / `stations` / `legacy` |
+| `kind` | `map` / `stations` / `legacy` / `daily`（日別値。`target_time` は日付 YYYY-MM-DD） |
 | `target_time` | 対象の観測時刻 |
 | `status` | `success` / `not_available`（404）/ `failed`（通信・形式エラー、公開待ちの打ち切り） |
 | `http_status` / `attempts` | 最後のHTTPステータスと試行回数 |
@@ -90,7 +90,27 @@ DB は SQLite（WALモード）。スキーマ版は `PRAGMA user_version` で�
 | `notification_stations` | グループごとの地点と並び順・表示名 |
 | `notification_logs` | 通知1件ごとの履歴。`kind`（hourly/daily）・`target_time`（観測時刻、日報は日付）・`status`（sent/failed/dry_run）・試行回数・送った本文・エラー。`status='sent'` は (group, kind, target_time) で一意＝二重送信防止 |
 
+## daily_extremes（日別値、スキーマ v3）
+
+気象庁が10分間隔の観測から求めた日別の極値。全国の map には瞬間風速が無いため、地点別の point ファイル
+（`point/{地点}/{翌日}_00.json` の翌日0時＝当日24時のレコード）から1日1回取得する（`kazami collect-daily`）。
+日界は気象庁と同じ 1時〜24時。気温か風を観測する稼働中の地点（約920）が対象。
+
+| 列 | 内容 |
+|---|---|
+| `station_id`, `obs_date` | 主キー。`obs_date` は JST の日付 |
+| `max_temp`, `max_temp_aq`, `max_temp_time` | 日最高気温・品質フラグ・起時（JST の HH:MM） |
+| `min_temp`, `min_temp_aq`, `min_temp_time` | 日最低気温 |
+| `gust`, `gust_aq`, `gust_dir`, `gust_time` | 日最大瞬間風速（m/s）・フラグ・風向（16方位、0=静穏）・起時 |
+| `source` | `jma_point` |
+| `fetched_at`, `updated_at` | 取得時刻と、値が変わったときだけ更新する変更時刻 |
+
+起時は point ファイルでは UTC の時・分で届くため、+9時間して JST に直して保存する。
+未観測・欠測は観測値と同じく NULL とフラグで区別する。毎正時の値から本システムが算出する
+「毎正時からの日最高・最低」（Web の地点別ページ）とは別物で、一致しないことがある。
+
 ## 容量の目安
 
-1,286地点 × 24時刻 ≈ 3.1万行/日、約1,130万行/年。実測値は運用開始後に `kazami status` で確認する。
+1,286地点 × 24時刻 ≈ 3.1万行/日、約1,130万行/年。2026-12 の実測で1行あたり約270バイト（索引込み）、
+年間およそ 3GB。日別値は約920行/日。
 原データ（gzip）は1時刻あたり数十KB。

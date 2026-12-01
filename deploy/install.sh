@@ -3,7 +3,7 @@
 #
 #   ~/apps/kazami で実行する想定（systemd unit が %h/apps/kazami を参照するため）。
 #   使い方: deploy/install.sh [--enable]
-#     --enable  収集・バックアップのタイマーを有効化して開始する
+#     --enable  収集・日別値・バックアップのタイマーと Web サービスを有効化して開始する
 #
 # 何度実行してもよい（venv の更新、unit の再配置、DBのマイグレーションのみ行う）。
 set -euo pipefail
@@ -29,6 +29,13 @@ fi
 "$VENV/bin/python" -m pip install --quiet --require-hashes -r "$APP_DIR/backend/requirements.lock"
 "$VENV/bin/python" -m pip install --quiet --no-deps --force-reinstall "$APP_DIR/backend"
 "$VENV/bin/kazami" --version
+
+echo "== Web フロントエンド（frontend/dist）"
+if command -v npm >/dev/null 2>&1; then
+  (cd "$APP_DIR/frontend" && npm ci --no-audit --no-fund --silent && npm run --silent build)
+else
+  echo "警告: npm が無いため frontend をビルドしません（API のみ動きます）" >&2
+fi
 
 echo "== 設定ファイル"
 mkdir -p "$CONFIG_DIR"
@@ -67,7 +74,11 @@ if [[ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null || true)" != "
 fi
 
 if [[ $ENABLE -eq 1 ]]; then
-  systemctl --user enable --now kazami-collect.timer kazami-backup.timer
+  systemctl --user enable --now kazami-collect.timer kazami-daily.timer kazami-backup.timer kazami-web.service
+fi
+# Web が動いていれば新しいコード・画面を読み込ませる
+if systemctl --user is-active --quiet kazami-web.service; then
+  systemctl --user restart kazami-web.service
 fi
 systemctl --user list-timers 'kazami-*' --no-pager || true
 echo "完了"

@@ -202,3 +202,59 @@ def parse_station_table(payload: Any) -> list[StationRecord]:
             )
         )
     return stations
+
+
+@dataclass(frozen=True)
+class DailyExtremes:
+    """地点別 point ファイルの「翌日0時」の値＝その日（1時〜24時）の確定した日別値。"""
+
+    station_id: str
+    obs_date: str  # YYYY-MM-DD（JST）
+    max_temp: tuple[float | None, int | None]
+    max_temp_time: str | None
+    min_temp: tuple[float | None, int | None]
+    min_temp_time: str | None
+    gust: tuple[float | None, int | None]
+    gust_dir: int | None
+    gust_time: str | None
+
+
+def _utc_clock_to_jst(raw: Any) -> str | None:
+    """point ファイルの *Time は UTC の時・分（2026-12 に実データで確認）。JSTの HH:MM にする。"""
+    if not isinstance(raw, dict):
+        return None
+    hour, minute = raw.get("hour"), raw.get("minute")
+    if not isinstance(hour, int) or not isinstance(minute, int) or not (0 <= hour < 24 and 0 <= minute < 60):
+        return None
+    return f"{(hour + 9) % 24:02d}:{minute:02d}"
+
+
+def parse_point_daily(payload: Any, station_id: str, obs_date: str, key: str) -> DailyExtremes | None:
+    """point/{id}/{翌日}_00.json の key（翌日 000000）の値を読む。キーが無ければ None。"""
+    if not isinstance(payload, dict):
+        raise JmaFormatError("point データがオブジェクトではありません")
+    raw = payload.get(key)
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise JmaFormatError(f"point {station_id} {key} の形式が不正")
+
+    def pair(name: str, integer: bool = False):
+        try:
+            return parse_pair(raw.get(name), integer=integer)
+        except JmaFormatError:
+            return (None, None)
+
+    max_temp, min_temp, gust = pair("maxTemp"), pair("minTemp"), pair("gust")
+    gust_dir = pair("gustDirection", integer=True)[0]
+    return DailyExtremes(
+        station_id=station_id,
+        obs_date=obs_date,
+        max_temp=max_temp,
+        max_temp_time=_utc_clock_to_jst(raw.get("maxTempTime")) if max_temp[0] is not None else None,
+        min_temp=min_temp,
+        min_temp_time=_utc_clock_to_jst(raw.get("minTempTime")) if min_temp[0] is not None else None,
+        gust=gust,
+        gust_dir=gust_dir,
+        gust_time=_utc_clock_to_jst(raw.get("gustTime")) if gust[0] is not None else None,
+    )
