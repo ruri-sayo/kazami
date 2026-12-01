@@ -69,8 +69,24 @@ def collect_status(conn: sqlite3.Connection, db_path: Path, *, window_hours: int
             }
         latest_snapshot["elements"] = elements
 
+    notifications = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT g.group_id, g.enabled, g.in_config,"
+            " (SELECT MAX(target_time) FROM notification_logs l"
+            "   WHERE l.group_id = g.group_id AND l.kind = 'hourly' AND l.status = 'sent') AS last_sent,"
+            " (SELECT status FROM notification_logs l WHERE l.group_id = g.group_id ORDER BY id DESC LIMIT 1)"
+            "   AS last_status,"
+            " (SELECT COUNT(*) FROM notification_logs l WHERE l.group_id = g.group_id AND l.status = 'failed'"
+            "   AND l.created_at >= ?) AS failed_in_window"
+            " FROM notification_groups g ORDER BY g.group_id",
+            (since,),
+        )
+    ]
+
     return {
         "now": to_iso(now),
+        "notifications": notifications,
         "schema_version": schema_version(conn),
         "db_path": str(db_path),
         "db_size_bytes": db_size_bytes(db_path),

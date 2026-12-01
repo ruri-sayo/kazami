@@ -41,6 +41,12 @@ else
   echo "既存の設定を使います: $ENV_FILE"
 fi
 
+NOTIFY_FILE="$CONFIG_DIR/notifications.toml"
+if [[ ! -f "$NOTIFY_FILE" ]]; then
+  install -m 600 "$APP_DIR/config/notifications.example.toml" "$NOTIFY_FILE"
+  echo "作成しました: $NOTIFY_FILE"
+fi
+
 echo "== DB 初期化・マイグレーション"
 set -a
 # shellcheck disable=SC1090

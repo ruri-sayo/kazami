@@ -5,6 +5,7 @@ description = "かざみ（Kazami）: 全国アメダス観測データの収集
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.27,<1",
+    "matplotlib>=3.9,<4",
 ]
 
 [project.scripts]

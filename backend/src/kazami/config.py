@@ -10,6 +10,8 @@ from pathlib import Path
 from . import __version__
 
 DEFAULT_DATA_DIR = Path.home() / ".local" / "share" / "kazami"
+DEFAULT_CONFIG_DIR = Path.home() / ".config" / "kazami"
+_TRUE = {"1", "true", "yes", "on"}
 DEFAULT_USER_AGENT = f"kazami/{__version__} (personal AMeDAS observation archive)"
 
 
@@ -30,6 +32,8 @@ class Settings:
     wait_until_minute: int = 50
     poll_interval: float = 60.0
     station_refresh_hours: int = 24
+    notify_config_path: Path = DEFAULT_CONFIG_DIR / "notifications.toml"
+    notify_send: bool = False
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -68,4 +72,8 @@ class Settings:
             wait_until_minute=num("KAZAMI_WAIT_UNTIL_MINUTE", cls.wait_until_minute, int),
             poll_interval=num("KAZAMI_POLL_INTERVAL", cls.poll_interval, float),
             station_refresh_hours=num("KAZAMI_STATION_REFRESH_HOURS", cls.station_refresh_hours, int),
+            notify_config_path=Path(
+                get("KAZAMI_NOTIFY_CONFIG") or DEFAULT_CONFIG_DIR / "notifications.toml"
+            ).expanduser(),
+            notify_send=(get("KAZAMI_NOTIFY_SEND") or "0").strip().lower() in _TRUE,
         )

@@ -33,6 +33,11 @@ systemctl --user enable --now kazami-collect.timer kazami-backup.timer
 systemctl --user list-timers 'kazami-*'
 ```
 
+## Discord 定点通知
+
+設定・文面・旧通知からの切り替え手順は [notifications.md](notifications.md)。
+通知は収集の後に自動で実行される（`kazami-notify.service`）。`KAZAMI_NOTIFY_SEND=1` にするまでは投稿しない。
+
 ## 更新
 
 ```bash

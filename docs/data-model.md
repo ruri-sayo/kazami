@@ -1,4 +1,4 @@
-# データ仕様（スキーマ v1）
+# データ仕様（スキーマ v2）
 
 DB は SQLite（WALモード）。スキーマ版は `PRAGMA user_version` で管理し、
 `backend/src/kazami/db.py` の `MIGRATIONS` に追記していく。時刻はすべて JST の ISO 8601
@@ -80,9 +80,15 @@ DB は SQLite（WALモード）。スキーマ版は `PRAGMA user_version` で�
 | `station_count` / `inserted` / `updated` / `unchanged` / `skipped` | 件数 |
 | `message` | エラー内容など（秘密情報は含まない） |
 
-## Phase 2 で追加予定
+## 通知（スキーマ v2）
 
-`notification_groups` / `notification_stations` / `notification_logs` は Phase 2 のマイグレーション（v2）で追加する。
+設定の正本は `~/.config/kazami/notifications.toml`。`kazami notify` の実行ごとにDBへ同期する。
+
+| テーブル | 内容 |
+|---|---|
+| `notification_groups` | グループID・見出し・Webhook の環境変数名（URL は保存しない）・メンション・有効/無効・日報の時刻・グラフ有無。設定から消えたグループは `in_config=0, enabled=0` |
+| `notification_stations` | グループごとの地点と並び順・表示名 |
+| `notification_logs` | 通知1件ごとの履歴。`kind`（hourly/daily）・`target_time`（観測時刻、日報は日付）・`status`（sent/failed/dry_run）・試行回数・送った本文・エラー。`status='sent'` は (group, kind, target_time) で一意＝二重送信防止 |
 
 ## 容量の目安
 

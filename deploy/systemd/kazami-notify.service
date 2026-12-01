@@ -1,0 +1,11 @@
+[Unit]
+Description=Kazami: Discord fixed-point notifications
+Documentation=https://github.com/ruri-sayo/kazami
+# kazami-collect.service の成功・失敗どちらの後にも起動される（OnSuccess/OnFailure）。
+# 取得できなかった時刻は「未取得」と通知される。
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/kazami/kazami.env
+ExecStart=%h/apps/kazami/backend/.venv/bin/kazami notify
+TimeoutStartSec=10min

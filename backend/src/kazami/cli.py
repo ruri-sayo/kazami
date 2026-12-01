@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -120,11 +121,63 @@ def cmd_status(settings: Settings, args) -> int:
         for col, e in snap["elements"].items():
             if e["observing_stations"]:
                 print(f"  {col:<20} 観測 {e['observing_stations']:>5} 地点 / 値なし {e['missing']:>4}")
+    if status["notifications"]:
+        print("Discord 通知:")
+        for n in status["notifications"]:
+            print(
+                f"  {n['group_id']:<12} 有効={bool(n['enabled'])} 最終送信={n['last_sent']} "
+                f"直近の状態={n['last_status']} 失敗({rate['hours']}h)={n['failed_in_window']}"
+            )
     if status["recent_errors"]:
         print("直近のエラー:")
         for e in status["recent_errors"]:
             print(f"  {e['finished_at']} {e['kind']} {e['target_time']} {e['status']} {e['message']}")
     return 0
+
+
+def cmd_notify(settings: Settings, args) -> int:
+    from .notify.config import NotifyConfigError, load_config, sync_config
+    from .notify.discord import DiscordWebhook, is_valid_webhook_url
+    from .notify.runner import run_notifications
+    from .timeutil import from_iso, to_iso
+
+    try:
+        groups = load_config(settings.notify_config_path)
+    except NotifyConfigError as exc:
+        log.error("%s", exc)
+        return 1
+    conn = connect(settings.db_path)
+    try:
+        if args.check:
+            sync_config(conn, groups, now=to_iso(now_jst()))
+            for g in groups:
+                env_ok = is_valid_webhook_url(os.environ.get(g.webhook_env))
+                print(
+                    f"{g.group_id}: enabled={g.enabled} stations={len(g.stations)} "
+                    f"daily={g.daily_summary_hour} graph={g.daily_graph} {g.webhook_env}={'設定済み' if env_ok else '未設定'}"
+                )
+            print(f"送信モード: {'送信する' if settings.notify_send else '試行のみ（KAZAMI_NOTIFY_SEND=0）'}")
+            return 0
+        send = settings.notify_send
+        if args.dry_run:
+            send = False
+        elif args.send:
+            send = True
+        at = from_iso(args.at) if args.at else None
+        with DiscordWebhook() as webhook:
+            outcomes = run_notifications(
+                conn, groups, send=send, webhook=webhook, at=at, only_group=args.group, force=args.force
+            )
+    except NotifyConfigError as exc:
+        log.error("%s", exc)
+        return 1
+    finally:
+        conn.close()
+    for o in outcomes:
+        print(f"--- {o.group_id} {o.kind} {o.target_time}: {o.status}{(' ' + o.error) if o.error else ''}")
+        if o.status == "dry_run" or args.verbose:
+            print(o.content)
+    return 1 if any(o.status == "failed" for o in outcomes) else 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -155,6 +208,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--target", help="復元先（既定は KAZAMI_DB_PATH）")
     p.add_argument("--force", action="store_true", help="既存DBを退避して置き換える")
     p.set_defaults(func=cmd_restore)
+
+    p = sub.add_parser("notify", help="Discord 定点通知（収集の後に実行）")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="送信せず文面を表示する（KAZAMI_NOTIFY_SEND より優先）")
+    mode.add_argument("--send", action="store_true", help="送信する（KAZAMI_NOTIFY_SEND より優先）")
+    mode.add_argument("--check", action="store_true", help="設定と Webhook の有無だけ確認する")
+    p.add_argument("--group", help="このグループだけ")
+    p.add_argument("--at", help="対象時刻（ISO 8601、例 2026-12-01T19:00:00+09:00）。既定は現在の正時")
+    p.add_argument("--force", action="store_true", help="送信済みでも送り直す")
+    p.set_defaults(func=cmd_notify)
 
     p = sub.add_parser("status", help="取得状況を表示する")
     p.add_argument("--json", action="store_true")

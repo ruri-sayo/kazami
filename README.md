@@ -3,13 +3,13 @@
 全国のアメダス観測データを毎時取得して蓄積し、気象の地理分布と時間変化を観察するための個人用システム。
 天気予報ではなく、**実測値の観察・比較・分析**が目的。
 
-## 現状（Phase 1）
+## 現状
 
 | Phase | 内容 | 状態 |
 |---|---|---|
 | 0 | 既存Bot・データ形式・サーバ環境の調査 | 完了（[docs/phase0-survey.md](docs/phase0-survey.md)） |
-| 1 | 全国毎時収集・SQLite・品質管理・再試行・補完・systemd timer・バックアップ | **実装済み** |
-| 2 | Discord通知の共通基盤への移行（北海道11地点・兎和野高原） | 未着手 |
+| 1 | 全国毎時収集・SQLite・品質管理・再試行・補完・systemd timer・バックアップ | 実装済み・稼働中 |
+| 2 | Discord定点通知の共通基盤への移行（北海道11地点・兎和野高原） | **実装済み**（旧通知からの切替は [docs/notifications.md](docs/notifications.md)） |
 | 3 | FastAPI＋React ダッシュボード、Tailscale Serve で限定公開 | 未着手 |
 | 4–5 | 高度な可視化、運用整備 | 未着手 |
 
@@ -19,8 +19,10 @@
 backend/            Python パッケージ kazami（収集・DB・CLI）
   src/kazami/jma/   気象庁データの取得と解釈（形式の知識はここだけに置く）
   tests/            自動テスト（fixtures は気象庁の実データの一部）
+  src/kazami/notify/ Discord 定点通知（DBを読むだけで取得はしない）
+config/             通知設定の例（notifications.example.toml）
 deploy/
-  systemd/          ユーザー権限の systemd unit（収集 毎時:10、バックアップ 毎日03:40）
+  systemd/          ユーザー権限の systemd unit（収集 毎時:10→通知、バックアップ 毎日03:40）
   install.sh        インストール・更新スクリプト
 docs/               調査結果・データ仕様・運用手順
 .env.example        環境変数テンプレート
@@ -43,7 +45,8 @@ kazami status                                     # 取得状況
 | `refresh-stations` | 観測所一覧の取得 |
 | `import-legacy --hokkaido DB --uwano DB` | 旧通知スクリプトのDBを取り込む |
 | `backup` / `list-backups` / `restore` | バックアップと復元 |
-| `status [--json]` | 最新観測時刻・取得成功率・項目別欠損など |
+| `notify [--dry-run\|--send\|--check]` | Discord 定点通知（収集の後に自動実行） |
+| `status [--json]` | 最新観測時刻・取得成功率・項目別欠損・通知状況など |
 
 ## 開発
 

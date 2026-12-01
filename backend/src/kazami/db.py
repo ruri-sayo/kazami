@@ -121,6 +121,45 @@ CREATE TABLE ingestion_logs (
 CREATE INDEX idx_ingestion_logs_target ON ingestion_logs(kind, target_time);
 CREATE INDEX idx_ingestion_logs_started ON ingestion_logs(started_at);
 """,
+    # v2: Phase 2（Discord 定点通知）。設定の正本は notifications.toml で、実行のたびにここへ同期する。
+    """
+CREATE TABLE notification_groups (
+    group_id            TEXT PRIMARY KEY,
+    title               TEXT NOT NULL,
+    webhook_env         TEXT NOT NULL,
+    mention             TEXT,
+    enabled             INTEGER NOT NULL,
+    daily_summary_hour  INTEGER,
+    daily_graph         INTEGER NOT NULL DEFAULT 0,
+    in_config           INTEGER NOT NULL DEFAULT 1,
+    updated_at          TEXT NOT NULL
+);
+
+CREATE TABLE notification_stations (
+    group_id      TEXT NOT NULL REFERENCES notification_groups(group_id) ON DELETE CASCADE,
+    station_id    TEXT NOT NULL REFERENCES stations(station_id),
+    sort_order    INTEGER NOT NULL,
+    display_name  TEXT,
+    PRIMARY KEY (group_id, station_id)
+);
+
+CREATE TABLE notification_logs (
+    id           INTEGER PRIMARY KEY,
+    group_id     TEXT NOT NULL,
+    kind         TEXT NOT NULL CHECK (kind IN ('hourly', 'daily')),
+    target_time  TEXT NOT NULL,
+    status       TEXT NOT NULL CHECK (status IN ('sent', 'failed', 'dry_run')),
+    attempts     INTEGER NOT NULL DEFAULT 0,
+    http_status  INTEGER,
+    created_at   TEXT NOT NULL,
+    content      TEXT,
+    error        TEXT
+);
+
+CREATE UNIQUE INDEX ux_notification_logs_sent ON notification_logs(group_id, kind, target_time)
+    WHERE status = 'sent';
+CREATE INDEX idx_notification_logs_created ON notification_logs(created_at);
+""",
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)

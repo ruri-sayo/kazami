@@ -1,0 +1,44 @@
+# かざみ（Kazami）Discord 定点通知の設定例
+#
+# 実運用ファイルは ~/.config/kazami/notifications.toml（KAZAMI_NOTIFY_CONFIG で変更可）。
+# 地点の追加・削除はこのファイルを編集するだけでよい（次回の通知で反映され、DBにも同期される）。
+#
+# 各グループの項目:
+#   id                  英小文字・数字・_- の識別子
+#   title               見出し（【title】として表示）
+#   webhook_env         Webhook URL を入れた環境変数の名前（URL 自体はここに書かない）
+#   stations            観測所ID（5桁）の配列。表示名を変えるときは { id = "14296", name = "千歳（新千歳空港）" }
+#   enabled             false で停止（既定 true）
+#   mention             毎時通知の先頭に付けるメンション。<@ユーザーID> または <@&ロールID>（任意）
+#   daily_summary_hour  この時刻の回に前日のまとめを送る（0〜23、任意）
+#   daily_graph         まとめにグラフ画像を付ける（最初の地点のみ、任意）
+#
+# 送信は環境変数 KAZAMI_NOTIFY_SEND=1 のときだけ。0 の間は文面を作って履歴に残すだけ（試行モード）。
+
+[[groups]]
+id = "hokkaido"
+title = "北海道方面"
+webhook_env = "KAZAMI_DISCORD_WEBHOOK_HOKKAIDO"
+daily_summary_hour = 9
+stations = [
+  "11016",  # 稚内
+  "15041",  # 朱鞠内
+  "12442",  # 旭川
+  "14163",  # 札幌
+  "16217",  # 倶知安
+  "14296",  # 千歳
+  "21312",  # 登別
+  "23232",  # 函館
+  "17341",  # 網走
+  "20432",  # 帯広
+  "19432",  # 釧路
+]
+
+[[groups]]
+id = "uwano"
+title = "兎和野高原"
+webhook_env = "KAZAMI_DISCORD_WEBHOOK_UWANO"
+# mention = "<@123456789012345678>"
+daily_summary_hour = 9
+daily_graph = true
+stations = ["63071"]

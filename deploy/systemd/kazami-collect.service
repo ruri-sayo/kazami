@@ -1,6 +1,9 @@
 [Unit]
 Description=Kazami: collect hourly AMeDAS observations (JMA)
 Documentation=https://github.com/ruri-sayo/kazami
+# 収集の後に通知を実行する（成功・失敗のどちらでも）
+OnSuccess=kazami-notify.service
+OnFailure=kazami-notify.service
 
 [Service]
 Type=oneshot
